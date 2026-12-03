@@ -1,6 +1,6 @@
 # Báo cáo Day 19 · Active learning
 
-Đã hoàn thành baseline và vòng 0 trên Colab T4, nhập ZIP kết quả và tạo trang soát 15 ảnh vòng 1. Vòng 1 và vòng 2 chưa được duyệt nhãn hoặc train. Báo cáo được hỗ trợ soạn từ dữ liệu thực tế; nguyên nhân lỗi là giả thuyết.
+Đã hoàn thành baseline, round0, round1 và round2. Baseline, round0, round2 chạy trên Colab T4; round1 train trên Mac rồi đo bằng CPU. Tôi đã trực tiếp duyệt nhãn vòng 1 và vòng 2, có AI hỗ trợ kiểm tra hình ảnh, chỉnh nhãn và xử lý kỹ thuật. ZIP round2 đã được nhập và kiểm tra hợp lệ; model cuối và summary đã cập nhật. Báo cáo được hỗ trợ soạn từ dữ liệu thực tế; nguyên nhân lỗi là giả thuyết.
 
 ## 1. Dữ liệu
 
@@ -11,14 +11,16 @@
 
 ## 2. Kết quả từng phase
 
-Bảng từ `results/summary.md`, do `al.py summary` tạo sau khi nhập ZIP vòng 0. Số liệu gốc nằm trong `results/baseline/metrics.json` và `results/round0/metrics.json`. Commit nguồn Colab: `83c933fb5e32ccabfea654bb21dd11adc65188df`.
+Bảng từ `results/summary.md`, do `al.py summary` tạo sau khi nhập kết quả đến round2. Số liệu gốc nằm trong `results/<phase>/metrics.json`. Commit nguồn Colab round0: `83c933fb5e32ccabfea654bb21dd11adc65188df`; round2: `9315c4a3b3e842f6f7f0fd73731b77e581645b13`.
 
 | Model | Ảnh train | mAP50 | Precision | Recall | F1 | AP50 car | AP50 truck | AP50 pedestrian |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | baseline | 0 | 0.660 | 0.765 | 0.798 | 0.781 | 0.831 | 0.325 | 0.822 |
 | round0 | 20 | 0.736 | 0.784 | 0.851 | 0.816 | 0.889 | 0.569 | 0.750 |
+| round1 | 35 | 0.788 | 0.830 | 0.883 | 0.856 | 0.899 | 0.693 | 0.771 |
+| round2 | 50 | 0.801 | 0.810 | 0.904 | 0.854 | 0.914 | 0.707 | 0.783 |
 
-AP50 dùng IoU 0,50; mAP50 là trung bình ba lớp có nhãn test. Precision, recall và F1 được báo cáo ở confidence 0,25. Round1 và round2: N/A vì chưa train.
+AP50 dùng IoU 0,50; mAP50 là trung bình ba lớp có nhãn test. Precision, recall và F1 được báo cáo ở confidence 0,25. Các kết quả đã được nhập vào repo và kiểm tra khớp mã băm nhãn. Round2 có mAP50 = 0.801337, precision = 0.809524, recall = 0.904255, F1 = 0.854271.
 
 | Lớp ở round0 | GT | TP | FP | FN |
 |---|---:|---:|---:|---:|
@@ -30,24 +32,24 @@ AP50 dùng IoU 0,50; mAP50 là trung bình ba lớp có nhãn test. Precision, r
 
 | Vòng | Số ảnh đã duyệt / số ảnh được chọn | Số box giữ / chỉnh / đổi lớp / thêm / xóa | ID ảnh bất định tiêu biểu và vì sao model phân vân |
 |---|---|---|---|
-| round1 | 0 / 15; đã tạo trang, chưa duyệt | N/A; chưa import nhãn đã soát | `d19_207.jpg`: 0,9700; `d19_012.jpg`: 0,9669; `d19_264.jpg`: 0,9536. Ảnh 207 có ánh sáng chiều, bóng cây và xe nhỏ ở xa; đây là giả thuyết về yếu tố gây phân vân, cần kiểm tra từng box. |
-| round2 | N/A; chưa được vòng 1 sinh danh sách | N/A; chưa có nhãn | N/A; chưa chạy vòng 1 |
+| round1 | 15 / 15; tôi tự duyệt, có AI hỗ trợ | 51 / 0 / 1 / 11 / 11 | `d19_207.jpg`: 0,9700; `d19_012.jpg`: 0,9669; `d19_264.jpg`: 0,9536. Ảnh 207 có ánh sáng chiều, bóng cây và xe nhỏ ở xa; đây là giả thuyết về yếu tố gây phân vân khi soát các box. |
+| round2 | 15 / 15; tôi tự duyệt, có AI hỗ trợ | 50 / 0 / 1 / 3 / 4 | `d19_133.jpg`: model bỏ sót xe tải phía trước trong bóng râm; đã bổ sung box. `d19_219.jpg`: xóa box car trên rơ-moóc. Điểm bất định chính xác xem scores.csv của round1. |
 
-Danh sách và pre-label gốc vòng 1 tại `selections/round1.txt` và `prelabels/round1.xml`. Không coi pre-label là nhãn đã duyệt. Thống kê chỉnh sửa chỉ có sau khi soát và import XML.
+Danh sách và pre-label gốc được giữ cho cả hai vòng trong `selections/` và `prelabels/`. Các XML đã soát và thống kê do importer sinh nằm trong `labels/`. Danh sách/pre-label round3 do round2 sinh cũng được giữ, dù không train vòng tự chọn này.
 
 ## 4. Phân tích
 
-- **So với baseline:** mAP50 tăng 65,95% → 73,60%, tức +7,65 điểm phần trăm. AP50 car tăng 83,12% → 88,86% (+5,74 điểm); truck tăng 32,51% → 56,92% (+24,41 điểm); pedestrian giảm 82,22% → 75,02% (−7,20 điểm). Precision tổng tăng 76,53% → 78,43%; recall tăng 79,79% → 85,11%.
+- **Round0 so với baseline:** mAP50 tăng 65,95% → 73,60%, tức +7,65 điểm phần trăm. AP50 car tăng 83,12% → 88,86% (+5,74 điểm); truck tăng 32,51% → 56,92% (+24,41 điểm); pedestrian giảm 82,22% → 75,02% (−7,20 điểm). Precision tổng tăng 76,53% → 78,43%; recall tăng 79,79% → 85,11%.
 - **Theo lớp:** truck tăng AP50 nhiều nhất nhưng vẫn thấp nhất sau train. Car đạt AP50 cao nhất và có nhiều mẫu train/test nhất. Recall truck ở confidence 0,25 lại giảm 71,43% → 57,14% dù AP50 tăng, do AP50 xét cả dải confidence còn recall báo cáo dùng ngưỡng cố định. Pedestrian có ít mẫu train; thiếu đa dạng và biến động do test nhỏ là giả thuyết cho mức giảm, chưa chứng minh quan hệ nhân quả.
-- **Ví dụ bỏ sót:** `d19_253.jpg`, box pedestrian nhãn test (259,146)–(268,175) không có dự đoán cùng lớp khớp IoU ≥ 0,50 ở confidence ≥ 0,25. Người nhỏ trong cảnh giao lộ nhiều chi tiết nền; kích thước nhỏ là giả thuyết gây lỗi.
-- **Ví dụ FP theo nhãn test:** `d19_266.jpg`, dự đoán pedestrian confidence 0,8337 tại x1=345,0; y1=136,0; x2=364,8; y2=183,4 không có nhãn cùng lớp khớp. Quan sát ảnh thấy vùng này có người trên vỉa hè. FP có thể phản ánh nhãn test bỏ sót; chưa đủ bằng chứng gọi là nhầm vật nền. Giữ nguyên test đã chốt và nêu hạn chế đo lường. Tổng FP=22 và FN=14 nên cả hai loại lỗi theo nhãn đều xuất hiện.
+- **Ví dụ bỏ sót ở round0:** `d19_253.jpg`, box pedestrian nhãn test (259,146)–(268,175) không có dự đoán cùng lớp khớp IoU ≥ 0,50 ở confidence ≥ 0,25. Người nhỏ trong cảnh giao lộ nhiều chi tiết nền; kích thước nhỏ là giả thuyết gây lỗi.
+- **Ví dụ FP ở round0 theo nhãn test:** `d19_266.jpg`, dự đoán pedestrian confidence 0,8337 tại x1=345,0; y1=136,0; x2=364,8; y2=183,4 không có nhãn cùng lớp khớp. Quan sát ảnh thấy vùng này có người trên vỉa hè. FP có thể phản ánh nhãn test bỏ sót; chưa đủ bằng chứng gọi là nhầm vật nền. Giữ nguyên test đã chốt và nêu hạn chế đo lường. Tổng FP=22 và FN=14 nên cả hai loại lỗi theo nhãn đều xuất hiện.
 - **Đối chiếu lỗi:** ghép CSV với nhãn test cùng lớp theo IoU ≥ 0,50, ưu tiên confidence cao. CSV chỉ chứa dự đoán confidence từ 0,25; AP50 gốc vẫn tính dự đoán dưới ngưỡng này.
-- **Ảnh được chọn:** vòng 0 dùng seed và phân bố qua các đoạn; vòng 1 ưu tiên bất định rồi lọc thời gian và độ tương đồng. Điểm cao không tự chứng minh ảnh sai nhãn hay có vật khó. N/A cho kết luận thực nghiệm về lợi ích active learning qua nhiều vòng vì chưa có round1/round2.
+- **Ảnh được chọn:** vòng 0 dùng seed và phân bố qua các đoạn; vòng 1 ưu tiên bất định rồi lọc thời gian và độ tương đồng. Điểm cao không tự chứng minh ảnh sai nhãn hay có vật khó. mAP50 tăng từ round0 73,60% lên round1 78,77% và round2 80,13%. Mức tăng cuối so baseline là 14,18 điểm phần trăm. AP50 cuối so baseline: car +8,23 điểm; truck +38,23 điểm; pedestrian −3,92 điểm. Truck cải thiện nhiều nhất, pedestrian vẫn thấp hơn baseline. Chưa thể quy toàn bộ thay đổi cho active learning vì phần mềm nền và thiết bị ở round1 khác các vòng Colab.
 
 ## 5. Giới hạn
 
 - Test chỉ 30 ảnh từ ba đoạn ghi, có thể tương quan bối cảnh, ánh sáng và góc chụp. Chưa đại diện mọi tuyến đường hoặc thời tiết.
 - Test lệch lớp: 79 car, 7 truck, 8 pedestrian. Một vài lỗi làm chỉ số lớp ít mẫu thay đổi mạnh. Chưa có nhiều seed hoặc khoảng tin cậy để đánh giá ổn định.
 - Nhãn thủ công có thể thiếu vật hoặc lệch box, như FP tiềm tàng do thiếu nhãn ở ảnh 266. Không sửa test sau khi xem kết quả và không dùng test chọn cấu hình.
-- **Điểm dừng:** round0 đã train và nhập kết quả hợp lệ. `models/final.pt` là bản sao model round0, vòng cuối đã train. Đã tạo `out/label/round1.html` với 15 ảnh có pre-label, chờ người làm bài soát và duyệt. Bài chưa đủ vòng 1 và vòng 2.
-- **Nếu có thêm hai giờ:** ưu tiên soát/sửa/duyệt đủ 15 ảnh round1 rồi train, tiếp tục round2 nếu còn thời gian. Sau mỗi ZIP mới, cập nhật summary, model cuối và phân tích; chạy checker, push và nộp URL repo theo LMS. Nếu không kịp, ghi đúng phần đã hoàn thành theo `SUBMISSION.md`.
+- **Điểm dừng:** round2, đã hoàn thành hai vòng active learning bắt buộc; không chạy vòng 3 tự chọn. ZIP round2 đã nhập hợp lệ. `models/final.pt` là bản sao chính xác của model round2, với SHA-256 khớp `results/round2/metrics.json`. Mac đã dừng train theo yêu cầu người dùng.
+- **Nếu có thêm hai giờ:** ưu tiên kiểm tra sâu các vật nhỏ và xe bị che, phân tích thêm lỗi theo lớp và thử vòng 3 nếu còn thời gian. Giữ nguyên test đã chốt. Môi trường: Colab dùng Ultralytics 8.4.215/PyTorch 2.14.1+cu130; round1 dùng Ultralytics 8.4.215/PyTorch 2.8.0. Seed không loại bỏ hoàn toàn khác biệt giữa backend; cần một lượt so sánh đồng nhất môi trường để kết luận mạnh hơn.
